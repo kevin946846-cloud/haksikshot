@@ -27,6 +27,7 @@ jobs:
           curl -fs http://localhost:8080/survey | grep -q '학식샷 사용 평가'
           curl -fs http://localhost:8080/results | grep -q '사용 평가 결과'
           curl -fs http://localhost:8080/privacy | grep -q '개인정보 안내'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/health)" = 404   # 백엔드 없이 혼자 뜨면 헬스 체크는 실패해야 정상
           curl -fs http://localhost:8080/icon.svg | grep -q '<svg'
           curl -fsI http://localhost:8080/og.png | grep -qi 'image/png'
           for f in css/survey.css js/survey.js js/results.js css/app.css js/data.js js/core.js js/icons.js js/mascot.js js/i18n.js js/menu-info.js js/views.js js/worldcup.js js/events.js; do curl -fs http://localhost:8080/$f | head -c 200 | grep -qiv "<!doctype" || { echo "없음: $f"; exit 1; }; done   # 없는 파일은 index.html로 대체되므로 내용으로 확인
