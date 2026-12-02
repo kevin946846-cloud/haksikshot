@@ -98,8 +98,8 @@ docker run --rm postgres:17 pg_dump "$DB" -n public --no-owner -Fc > haksikshot-
 ## 되돌리기
 
 - **화면**: Vercel → Deployments에서 잘 돌던 배포를 골라 **Instant Rollback** (또는 `vercel rollback`).
-- **잘 돌던 버전 표시**: Git 태그 `v1.0` (2026-12-01, 5개 언어·밥톨이 첫 화면·헬스 체크까지). `git checkout v1.0`으로 그때 코드를 볼 수 있다.
-- **서버 함수**: 태그의 `supabase/functions/verify-photo/index.ts`로 다시 `functions deploy`.
+- **잘 돌던 버전 표시**: 커밋 `0045c06` (2026-12-01 배포 기준, 5개 언어·밥톨이 첫 화면·헬스 체크까지). `git checkout 0045c06`으로 그때 코드를 볼 수 있다. GitHub Releases에서 이 커밋에 `v1.0` 태그를 붙이면 같은 버전을 가리킨다(태그 생성은 사람이 한다).
+- **서버 함수**: 그 커밋의 `supabase/functions/verify-photo/index.ts`로 다시 `functions deploy`.
 - **DB**: 마이그레이션은 앞으로만 간다. 잘못 바꿨으면 되돌리는 마이그레이션을 새로 만들고, 데이터가 망가졌으면 백업으로 복구한다.
 
 ## 비용과 정리

@@ -334,3 +334,4 @@ html:is([lang="zh-CN"],[lang="vi"],[lang="ja"]){--display:system-ui,-apple-syste
 html:is([lang="zh-CN"],[lang="vi"],[lang="ja"]) :is(.bubble,h1,h2,.cat,.tp,.hn,.wcwn){font-weight:700}
 html:not([lang="ko"]) .dname h3{font-size:22px;line-height:1.25;overflow-wrap:anywhere}
 html:not([lang="ko"]) .cat{font-size:18px;white-space:nowrap}
+.nutri-panel .nrow{display:block}
