@@ -33,6 +33,7 @@ const SEED_RV={};
 const AI_LINE={};
 const SALES={};
 const RATE={};
+const PORT={};   // 메뉴별 다른 학생들의 '양' 평가 개수 {적음,보통,많음} (DB 집계 menu_portion)
 const SEED_SOLD=["y4","b3","b4","b5","b9","b10","b13","b14","b18","b19","b20","b21"];
 
 

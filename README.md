@@ -194,7 +194,7 @@ supabase-js 라이브러리와 글꼴(Jua, Noto Sans KR)은 `vendor/`에 들어 
 
 ## 자동 E2E 테스트
 
-PR을 올릴 때마다 GitHub Actions가 `docker compose`로 학식샷 전체(화면·API·로그인·사진 저장·서버 함수·DB)를 띄우고, 실제 브라우저(Playwright)로 눌러 보며 45개 시나리오를 확인합니다. 테스트용 DB는 매번 새로 만들어졌다 사라지므로 **운영 DB를 전혀 건드리지 않습니다.**
+PR을 올릴 때마다 GitHub Actions가 `docker compose`로 학식샷 전체(화면·API·로그인·사진 저장·서버 함수·DB)를 띄우고, 실제 브라우저(Playwright)로 눌러 보며 46개 시나리오를 확인합니다. 테스트용 DB는 매번 새로 만들어졌다 사라지므로 **운영 DB를 전혀 건드리지 않습니다.**
 
 | 묶음 | 내용 |
 |---|---|
@@ -218,13 +218,24 @@ npx playwright test          # 기본 대상: http://localhost:8080 (로컬 Comp
 
 테스트마다 새 익명 사용자로 들어가고, 끝나면 자기 기록을 지웁니다.
 
+## 설계 문서
+
+| 문서 | 내용 |
+|---|---|
+| [docs/requirements.md](docs/requirements.md) | 요구사항 추적표: 요구사항 ↔ 구현 파일 ↔ 자동 테스트 (24개, 자동 검증 안 되는 부분도 표시) |
+| [docs/erd.md](docs/erd.md) | ERD, PK·FK·UNIQUE, 삭제 정책과 그 이유 |
+| [docs/decisions.md](docs/decisions.md) | 의사결정 기록(ADR): BaaS, 배포 갈래, Docker 구성, 빌드 없는 프론트, 다국어, '양' 평가 |
+| [docs/security.md](docs/security.md) | 위협 모델: 공격 경로 9가지와 막는 방법·테스트, 남은 위험 |
+| [docs/failure-modes.md](docs/failure-modes.md) | 장애·예외 상황에서 사용자가 보는 것과 대비책 |
+| [DEPLOY.md](DEPLOY.md) | 배포 구성, 환경변수, 백업, 되돌리기 |
+
 ## 배포
 
 갈래 A(Vercel + Supabase)로 배포했습니다. 구성, 여섯 단계, 환경변수, 백업, 되돌리는 법은 [DEPLOY.md](DEPLOY.md)에 있습니다.
 
 - 서비스: https://haksikshot.vercel.app
 - 헬스 체크: https://haksikshot.vercel.app/api/health (DB까지 읽고 200)
-- 잘 돌던 버전: 태그 `v1.0`
+- 잘 돌던 버전: 커밋 `0045c06` (12/1 배포 기준, 되돌리는 법은 DEPLOY.md)
 
 ## 개발 과정과 품질 관리
 
@@ -242,7 +253,7 @@ npx playwright test          # 기본 대상: http://localhost:8080 (로컬 Comp
 
 | 워크플로 | 언제 | 하는 일 |
 |---|---|---|
-| `e2e` | 모든 PR, main 푸시 | `docker compose`로 전체 스택을 띄우고 Playwright로 45개 시나리오 확인 (운영 DB 미사용) |
+| `e2e` | 모든 PR, main 푸시 | `docker compose`로 전체 스택을 띄우고 Playwright로 46개 시나리오 확인 (운영 DB 미사용) |
 | `docker` | 모든 PR, main 푸시 | 이미지 빌드 → 기본 설정으로 실행 → 화면·스크립트 응답 확인 |
 | `db` | 마이그레이션·시드가 바뀐 PR | 빈 Postgres(PGlite)에 마이그레이션을 처음부터 적용해 깨지지 않는지, 두 번 적용해도 안전한지 확인 |
 | `secrets` | 모든 PR, main 푸시 | gitleaks로 전체 커밋 이력의 API 키·토큰·비밀번호·개인 이메일 검사, PR 커밋 작성자 이메일이 noreply인지 확인 |

@@ -75,7 +75,8 @@ async function hydrate() {
       sb.rpc("vote_counts", { p_weeks: wks }),     // 남들 투표: 주차·메뉴별 추천/비추천 수
       sb.from("rank_hist").select("week,ord").in("week", wks),
       sb.rpc("wc_stats"),                          // 월드컵: 테마·메뉴별 승/패/우승 수
-      menusQuery()]);                              // 메뉴판 (가격·판매 여부)
+      menusQuery(),                                // 메뉴판 (가격·판매 여부)
+      sb.rpc("menu_portion")]);                    // 남들 '양' 평가: 메뉴별 적음·보통·많음 개수
     res.forEach(r => { if (r.error) throw r.error });
     const data = res.map(r => r.data || []);
     const sig = JSON.stringify(data);
@@ -96,7 +97,7 @@ function loadSnap() {
   return false;
 }
 
-function applySnap([my, rt, rc, ph, so, ml, ws, mv, vc, rh, wcs, mn]) {
+function applySnap([my, rt, rc, ph, so, ml, ws, mv, vc, rh, wcs, mn, pc = []]) {
   try {
     applyMenus(mn);   // 메뉴판 먼저 (아래 계산이 메뉴 목록을 씀)
     const now = Date.now(), t = x => new Date(x).getTime();
@@ -105,6 +106,7 @@ function applySnap([my, rt, rc, ph, so, ml, ws, mv, vc, rh, wcs, mn]) {
     my.forEach(r => st.mine[r.menu_id] = { s: r.stars, t: r.body || "", f: r.feedback || {}, at: t(r.updated_at), verified: r.verified });
     rc.forEach(r => (SEED_RV[r.menu_id] = SEED_RV[r.menu_id] || []).push({ s: r.stars, t: r.body || "", f: r.feedback || {}, who: "익명", d: (now - t(r.updated_at)) / DAY, v: r.verified }));
     rt.forEach(r => RATE[r.menu_id] = { all: [Number(r.avg_all), r.n_all], wk: [Number(r.avg_wk), r.n_wk] });
+    Object.keys(PORT).forEach(k => delete PORT[k]); (pc || []).forEach(r => PORT[r.menu_id] = { "적음": r.small, "보통": r.normal, "많음": r.large });
 
     st.photos = {}; ph.forEach(r => st.photos[r.menu_id] = { src: pub(r.path), at: t(r.created_at), verified: r.verified, nutrition: r.nutrition, portion: r.portion });
     st.sold = {}; so.forEach(r => st.sold[r.menu_id] = { at: t(r.created_at), who: r.reported_by === me ? "나" : "익명", verified: r.verified, proof: pub(r.proof_path), reason: r.reason || "" });
