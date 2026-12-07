@@ -36,23 +36,23 @@ test("DB에서 가격 변경·새 메뉴·판매 중단을 하면 다시 배포�
     const res = await route.fetch(), rows = await res.json();
     const i4 = rows.find((r) => r.id === "i4"); i4.price = 3900; i4.name = "날치알밥(가격 인하)";
     rows.find((r) => r.id === "y9").on_sale = false;
-    rows.push({ id: "i14", category: "일품", name: "E2E 신메뉴 덮밥", price: 5200, market_price: 9000, kcal: 700, protein: 30, carbs: 90, sugar: 8, tags: ["밥", "고기"], sort_order: 99, on_sale: true });
+    rows.push({ id: "i98", category: "일품", name: "E2E 신메뉴 덮밥", price: 5200, market_price: 9000, kcal: 700, protein: 30, carbs: 90, sugar: 8, tags: ["밥", "고기"], sort_order: 99, on_sale: true });
     await route.fulfill({ response: res, json: rows });
   });
   await openApp(page);
   try {
-    await expect(page.locator('.cat[data-c="일품"] small')).toHaveText(/\/14$/);
-    await expect(page.locator('.cat[data-c="양식"] small')).toHaveText(/\/8$/);
+    await expect(page.locator('.cat[data-c="일품"] small')).toHaveText(/\/15$/);
+    await expect(page.locator('.cat[data-c="양식"] small')).toHaveText(/\/9$/);
     await page.locator('.cat[data-c="일품"]').click();
     await expect(page.locator('#menus [data-open="i4"]')).toContainText("날치알밥(가격 인하)");
     await expect(page.locator('#menus [data-open="i4"]')).toContainText("3,900원");
-    await expect(page.locator('#menus [data-open="i14"]')).toContainText("E2E 신메뉴 덮밥");
+    await expect(page.locator('#menus [data-open="i98"]')).toContainText("E2E 신메뉴 덮밥");
     await page.locator('.cat[data-c="양식"]').click();
     await expect(page.locator('#menus [data-open="y9"]')).toHaveCount(0);
     expect(await db(page, () => byId("y9")?.name)).toBe("피카츄오므라이스");   // 판매 중단돼도 예전 기록용 이름은 남음
     // 새 메뉴 상세가 열리고 할인율도 새 가격으로 계산됨
     await page.locator('.cat[data-c="일품"]').click();
-    await page.locator('#menus [data-open="i14"]').click();
+    await page.locator('#menus [data-open="i98"]').click();
     await expect(page.locator("#detail")).toContainText("5,200원");
     await expect(page.locator("#detail")).toContainText("42% 저렴");   // (1 - 5200/9000) = 42%
   } finally { await cleanup(page); }
