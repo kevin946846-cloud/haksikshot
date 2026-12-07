@@ -16,8 +16,17 @@ const eatenToday=id=>todayMeals().find(x=>x.id===id);
 const slotUsed=s=>todayMeals().find(x=>x.slot===s);
 const avail=m=>!st.sold[m.id];
 const PF={"적음":0.85,"보통":1,"많음":1.15};
-function portionOf(id){const r=st.mine[id];return (r&&r.f&&r.f.portion)||(r&&r.portion)||(st.photos[id]&&st.photos[id].portion)||null}
-function nut(m){const ph=st.photos[m.id];if(ph&&ph.nutrition)return ph.nutrition;const f=PF[portionOf(m.id)]||1;if(f===1)return m.n;return {kcal:Math.round(m.n.kcal*f),protein:Math.round(m.n.protein*f),carbs:Math.round(m.n.carbs*f),sugar:Math.round(m.n.sugar*f)}}
+// '양' 평가: 다른 학생들 평가(DB 집계 PORT) + 내 평가를 합쳐 가장 많이 나온 값. 동점이면 보통 → 많음 → 적음 순
+// 평가가 하나도 없으면 사진 AI가 본 양, 그것도 없으면 null
+function portionVotes(id){const c=Object.assign({"적음":0,"보통":0,"많음":0},PORT[id]||{});const r=st.mine[id],p=(r&&r.f&&r.f.portion)||(r&&r.portion);if(c[p]!==undefined)c[p]++;return c}
+function portionInfo(id){const c=portionVotes(id),n=c["적음"]+c["보통"]+c["많음"];
+  if(n){const p=["보통","많음","적음"].reduce((a,b)=>c[b]>c[a]?b:a);return {p,n,src:"votes"}}
+  const ph=st.photos[id];return ph&&ph.portion?{p:ph.portion,n:0,src:"photo"}:{p:null,n:0,src:null}}
+function portionOf(id){return portionInfo(id).p}
+// 영양 추정: 기준값(사진 AI 추정이 있으면 그것, 없으면 메뉴 이름 기준) × 학생 '양' 평가 보정
+// 사진 추정은 사진 속 양(p0) 기준이므로, 학생 다수 평가(pc)와의 비율만큼 보정 (예: 사진 '보통' + 학생 다수 '많음' → ×1.15)
+function nut(m){const ph=st.photos[m.id],hasPh=!!(ph&&ph.nutrition),base=hasPh?ph.nutrition:m.n,p0=hasPh?(ph.portion||"보통"):"보통";
+  const pi=portionInfo(m.id),f=pi.src==="votes"?(PF[pi.p]||1)/(PF[p0]||1):1;if(f===1)return base;m={n:base};return {kcal:Math.round(m.n.kcal*f),protein:Math.round(m.n.protein*f),carbs:Math.round(m.n.carbs*f),sugar:Math.round(m.n.sugar*f)}}
 // ── 주간 가성비: 월요일 기준 주차, 투표 ──
 function weekStart(t=Date.now()){return kDay0(t)-((kst(t).w+6)%7)*864e5}   // 그 주 월요일 한국 0시
 const wkKey=t=>{const k=kst(weekStart(t));return k.y+"-"+k.mo+"-"+k.d};
@@ -43,11 +52,11 @@ const GOALS={
  diet:{label:"다이어트",cls:"g-diet",sub:["칼로리는 낮게, 단백질은 챙기기","Low calories, enough protein"],
    list:()=>MENUS.filter(m=>avail(m)&&nut(m).kcal<=650&&m.price>1000).sort((a,b)=>nut(b).protein/nut(b).kcal-nut(a).protein/nut(a).kcal),
    why:m=>{const n=nut(m),p=(n.protein/n.kcal*100).toFixed(1);return L(`${n.kcal}kcal로 가벼운데 단백질이 ${n.protein}g이라 100kcal당 ${p}g을 채워요.`,`Light at ${n.kcal} kcal with ${n.protein} g of protein — ${p} g per 100 kcal.`)},
-   note:["다이어트 추천은 650kcal 이하 메뉴 중 칼로리 대비 단백질이 높은 순이에요. 학생들이 남긴 '양' 평가와 사진 속 실제 양이 영양 추정에 반영돼요. 끼니를 거르기보다 세 끼를 가볍게 챙기는 쪽을 추천해요.","Diet picks are menus under 650 kcal, ranked by protein per calorie. Students' portion ratings and the actual portions in photos are reflected in the estimates. Eating three light meals is better than skipping meals."]},
+   note:["다이어트 추천은 650kcal 이하 메뉴 중 칼로리 대비 단백질이 높은 순이에요. 영양 추정은 메뉴 이름 기준값에서 시작해, 사진이 있으면 AI가 사진 속 양으로 다시 추정하고, 학생들의 '양' 평가가 있으면 가장 많이 나온 값으로 보정해요. 끼니를 거르기보다 세 끼를 가볍게 챙기는 쪽을 추천해요.","Diet picks are menus under 650 kcal, ranked by protein per calorie. Estimates start from the menu-name baseline; if there's a photo, AI re-estimates from the portion in it, and students' portion ratings adjust it to the most common answer. Eating three light meals is better than skipping meals."]},
  bulk:{label:"벌크업",cls:"g-bulk",sub:["오늘은 득근하는 날","Gains day"],
    list:()=>MENUS.filter(avail).sort((a,b)=>(nut(b).protein*2+nut(b).kcal/20)-(nut(a).protein*2+nut(a).kcal/20)),
    why:m=>{const n=nut(m);return L(`단백질 ${n.protein}g, ${n.kcal}kcal로 운동 후 한 끼로 든든해요.`,`${n.protein} g protein and ${n.kcal} kcal — a solid post-workout meal.`)},
-   note:["벌크업 추천은 단백질을 가장 크게 보고 칼로리를 함께 본 점수 순이에요. '양 많음' 평가가 쌓인 메뉴일수록 위로 올라와요.","Bulk-up picks weigh protein most, then calories. Menus rated 'Large' portion rise to the top."]},
+   note:["벌크업 추천은 단백질을 가장 크게 보고 칼로리를 함께 본 점수 순이에요. 학생들 평가에서 '양 많음'이 가장 많은 메뉴는 영양 추정이 1.15배로 올라가 위로 올라와요.","Bulk-up picks weigh protein most, then calories. When 'Large' is the most common portion rating, the estimate goes up 1.15× and the menu rises."]},
  value:{label:"가성비",cls:"g-value",sub:["이번 주 가성비 랭킹","This week's value ranking"],
    list:()=>MENUS.filter(m=>avail(m)&&m.price>1000).sort((a,b)=>b.off-a.off||b.save-a.save).slice(0,10).sort((a,b)=>valueScore(b)-valueScore(a)),
    why:m=>L(`밖에서 사 먹으면 보통 ${won(m.market)} 정도인데 학식은 ${won(m.price)}. ${won(m.save)} 아끼는 셈이에요.`,`Usually about ${won(m.market)} at a restaurant, but ${won(m.price)} here — you save ${won(m.save)}.`),
@@ -185,8 +194,12 @@ function renderDetail(){
     ${actions}
     <div class="actions">${photoBtn}${soldBtn}</div>
     <span class="hint" style="margin-top:-8px">${L("품절 표시는 사진으로 확인된 제보만 올라가고, 매일 19시에 초기화돼요.","Only photo-verified sold-out reports are shown. They reset daily at 7 pm.")}</span>
-    <div class="panel"><h4>${L("1인분 영양성분","Nutrition per serving")} <small>${L("메뉴 이름 기준 추정","estimated from the menu name")}</small></h4><div class="nutri">${nb(m.n)}</div>
-      ${ph&&ph.nutrition?`<span class="nrow">${L(`최근 사진 기준 (${esc(ph.portion||"보통")} 양)`,`From the latest photo (${esc(tr(ph.portion||"보통")).toLowerCase()} portion)`)}: ${ph.nutrition.kcal}kcal · ${L("단백질","protein")} ${ph.nutrition.protein}g · ${L("탄수화물","carbs")} ${ph.nutrition.carbs}g · ${L("당","sugar")} ${ph.nutrition.sugar}g</span>`:`<span class="nrow">${L("사진이 올라오면 AI가 실제 양을 보고 다시 추정해요.","When a photo is posted, AI re-estimates from the actual portion.")}</span>`}</div>
+    <div class="panel nutri-panel"><h4>${L("1인분 영양성분","Nutrition per serving")} <small>${L("추정치","estimate")}</small></h4><div class="nutri">${nb(nut(m))}</div>
+      <span class="nrow">① ${L("메뉴 이름 기준","By menu name")}: ${m.n.kcal}kcal · ${L("단백질","protein")} ${m.n.protein}g</span>
+      ${ph&&ph.nutrition?`<span class="nrow">② ${L(`최근 사진 기준 (${esc(ph.portion||"보통")} 양)`,`From the latest photo (${esc(tr(ph.portion||"보통")).toLowerCase()} portion)`)}: ${ph.nutrition.kcal}kcal · ${L("단백질","protein")} ${ph.nutrition.protein}g · ${L("탄수화물","carbs")} ${ph.nutrition.carbs}g · ${L("당","sugar")} ${ph.nutrition.sugar}g</span>`:`<span class="nrow">② ${L("사진이 올라오면 AI가 실제 양을 보고 다시 추정해요.","When a photo is posted, AI re-estimates from the actual portion.")}</span>`}
+      ${(()=>{const pi=portionInfo(m.id);if(pi.src!=="votes")return `<span class="nrow">③ ${L("학생들의 '양' 평가가 생기면 가장 많이 나온 값으로 보정해요.","Students' portion ratings will adjust this to the most common answer.")}</span>`;
+        const p0=ph&&ph.nutrition?(ph.portion||"보통"):"보통",f=(PF[pi.p]/PF[p0]).toFixed(2).replace(/\.?0+$/,"");
+        return `<span class="nrow" data-portion="${pi.p}" data-portion-n="${pi.n}">③ ${L(`학생 ${pi.n}명의 '양' 평가: 가장 많은 답 ${pi.p} → ×${f}`,`Portion rated by ${pi.n} student(s): mostly ${tr(pi.p).toLowerCase()} → ×${f}`)}</span>`})()}</div>
     ${AI_LINE[m.id]?`<div class="panel ai"><em>${L("AI 한줄평","AI summary")}</em>${AI_LINE[m.id]}</div>`:""}
     <div class="panel"><h4>${mineR?L("내 평가 수정","Edit my review"):L("별점과 코멘트 남기기","Rate and comment")} <small>${e?L("오늘 먹음 체크해서 '먹음 인증'으로 표시돼요","Marked 'Ate it' because you checked this meal today"):L("전에 먹어 본 기억으로도 남길 수 있어요","You can also rate from a past meal")}</small></h4>
       <div class="stars">${[1,2,3,4,5].map(n=>`<button type="button" data-star="${n}" class="${n<=draft.s?"on":""}" aria-label="${L(`${n}점`,`${n} star${n>1?"s":""}`)}">${ICON.star}</button>`).join("")}</div>
