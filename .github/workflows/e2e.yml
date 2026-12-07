@@ -32,15 +32,15 @@ jobs:
         working-directory: .
         run: |
           docker compose up -d --build
-          # 화면 + API(메뉴 43개) + 로그인이 모두 응답할 때까지 최대 4분
+          # 화면 + API(메뉴 45개) + 로그인이 모두 응답할 때까지 최대 4분
           for i in $(seq 1 120); do
             n=$(curl -fs "http://localhost:8080/rest/v1/menus?select=id" 2>/dev/null | grep -o '"id"' | wc -l || true)
-            if [ "${n:-0}" = "43" ] && curl -fs http://localhost:8080/auth/v1/health > /dev/null; then echo "준비 완료 (${i}회)"; break; fi
+            if [ "${n:-0}" = "45" ] && curl -fs http://localhost:8080/auth/v1/health > /dev/null; then echo "준비 완료 (${i}회)"; break; fi
             sleep 2
           done
           docker compose ps -a
           docker compose logs migrate
-          [ "${n:-0}" = "43" ] || { docker compose logs --tail 80; exit 1; }
+          [ "${n:-0}" = "45" ] || { docker compose logs --tail 80; exit 1; }
 
       - name: Playwright 설치
         run: |

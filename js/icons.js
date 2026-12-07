@@ -1,5 +1,5 @@
 // 메뉴 아이콘 (SVG, 48×48, 45도 위에서 내려다본 구도, 색은 currentColor → 다크 모드 자동)
-// 그릇(뚝배기·면 그릇·접시·철판·공기) + 그 위 내용물로 메뉴 43개를 모두 다르게 그림
+// 그릇(뚝배기·면 그릇·접시·철판·공기) + 그 위 내용물로 메뉴 45개를 모두 다르게 그림
 // 카드에는 아이콘, 사진은 카드를 눌러 상세에서 봄
 const REST_SVG = (() => {
   const S = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
@@ -75,6 +75,7 @@ const REST_SVG = (() => {
     moksal: plate(`<path ${D} opacity=".38" d="M10 26c0-5 6-7 12-7s11 2 11 6-5 7-12 7-11-3-11-6z"/><path d="M10 26c0-5 6-7 12-7s11 2 11 6-5 7-12 7-11-3-11-6z"/><path d="M15 22l9 7M19 21l9 7M23 20.4l8 6.4" stroke-width="1.4"/><path d="M36 23l2 6M39 22.4l1.6 6" stroke-width="1.6"/>`),
     hamburg: plate(`<ellipse ${D} opacity=".55" cx="21" cy="25" rx="9" ry="5.4"/><ellipse cx="21" cy="25" rx="9" ry="5.4"/><path d="M14 23c3 1.6 9 1.6 14 0" stroke-width="1.4"/>${friedEgg(22,21)}${cabbage(36,28)}`),
     hamburg_omu: plate(omelet(24,24,`<ellipse ${D} opacity=".55" cx="24" cy="19" rx="5.4" ry="3.2"/><ellipse cx="24" cy="19" rx="5.4" ry="3.2"/>`)),
+    curry: plate(`<path ${W} d="M9 26c0-5 4-8 9.4-8 4.6 0 8 3 8 6.6-2 3-5 4.4-9 4.4s-7-1-8.4-3z"/><path d="M9 26c0-5 4-8 9.4-8 4.6 0 8 3 8 6.6-2 3-5 4.4-9 4.4s-7-1-8.4-3z"/><path d="M14 22h.01M18 20.4h.01M15.6 25.4h.01" stroke-width="2.4"/><path ${D} opacity=".42" d="M24 25.6c.6-4 4-6.6 8.4-6.6 4 0 6.6 2.6 6.6 5.6 0 3.4-3.6 5.4-8 5.4-4 0-7.4-1.6-7-4.4z"/><path d="M24 25.6c.6-4 4-6.6 8.4-6.6 4 0 6.6 2.6 6.6 5.6 0 3.4-3.6 5.4-8 5.4-4 0-7.4-1.6-7-4.4z"/><rect ${W} x="29" y="21" width="3.6" height="3.4" rx=".8"/><rect x="29" y="21" width="3.6" height="3.4" rx=".8"/><rect ${D} opacity=".7" x="33.6" y="24.2" width="3" height="2.8" rx=".6"/><rect ${W} x="27.6" y="25.6" width="3.2" height="3" rx=".8"/><rect x="27.6" y="25.6" width="3.2" height="3" rx=".8"/>`),
     omurice: plate(omelet(24,24,`<path d="M16 21l3-2 3 2 3-2 3 2 3-2 2 1.4" stroke-width="1.8"/>`)),
     pika_omu: plate(omelet(24,24,`<path d="M18 20.6c1-1 2-1 3 0M27 20.6c1-1 2-1 3 0" stroke-width="1.8"/><path d="M21.6 23.4c1.4 1.2 3.4 1.2 4.8 0" stroke-width="1.8"/>`)),   // 케첩으로 웃는 얼굴 (캐릭터 그림 아님)
     tteokbokki: plate(`${redSauce(24,26,15,5.6)}${tteok(16,24,-15)}${tteok(24,27,10)}${tteok(28,22,-5)}${tteok(19,29,5)}<path ${W} d="M32 25l5 2-4 3z"/><path d="M32 25l5 2-4 3z"/>${eggHalf(11,27)}`),
@@ -95,7 +96,7 @@ function restKey(name){
    [/칼국수/,"kalguksu"],[/메밀/,"memil"],[/잔치국수|국수$/,"janchi"],[/비빔냉면/,"bibim_naeng"],[/냉면/,"naengmyeon"],[/쫄면/,"jjolmyeon"],[/메밀/,"memil"],[/짜계치/,"jjagyechi"],
    [/만두국/,"mandu"],[/떡국/,"tteokguk"],[/^공기밥$/,"gonggi"],[/치킨마요|덮밥/,"mayo_don"],[/볶음밥/,"teri_rice"],
    [/고구마/,"goguma_katsu"],[/돈까스김밥/,"katsu_kimbap"],[/참치김밥/,"tuna_kimbap"],[/스팸김밥/,"spam_kimbap"],[/김밥/,"kimbap"],[/돈까스|까스/,"katsu"],
-   [/함박오므라이스/,"hamburg_omu"],[/피카츄/,"pika_omu"],[/오므라이스/,"omurice"],[/함박/,"hamburg"],[/스테이크/,"moksal"],[/라볶이/,"rabokki"],[/떡볶이/,"tteokbokki"],[/두루치기|볶음/,"dururchigi"]];
+   [/카레/,"curry"],[/함박오므라이스/,"hamburg_omu"],[/피카츄/,"pika_omu"],[/오므라이스/,"omurice"],[/함박/,"hamburg"],[/스테이크/,"moksal"],[/라볶이/,"rabokki"],[/떡볶이/,"tteokbokki"],[/두루치기|볶음/,"dururchigi"]];
   for(const [re,k] of L) if(re.test(name)) return k; return null;
 }
 
@@ -136,6 +137,8 @@ const POT_SVG = (() => {
     dwaeji: pot(`<path ${T} d="M11 21c2-3 6-4 9-3l-1 5c-3 0-6-1-8-2z"/><path d="M11 21c2-3 6-4 9-3l-1 5c-3 0-6-1-8-2z"/><path d="M12.5 20.2c2-1.6 4.5-2 6.5-1.6"/><path ${T} d="M20 23c1-3 4-5 8-5l1 5c-3 1-6 1-9 0z"/><path d="M20 23c1-3 4-5 8-5l1 5c-3 1-6 1-9 0z"/><path d="M21.6 21.6c1-1.6 3-2.6 5.6-2.8"/>${scallion([[30,23.5],[16,24]])}`,{steam:true,spoon:true}),
     // 순대국밥: 순대 단면 + 파 + 숟가락
     sundae: pot(`${[[15,20],[21,22.5],[27,19.5]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="3" ry="2.3"/><circle ${D} cx="${x-.8}" cy="${y-.3}" r=".6"/><circle ${D} cx="${x+1}" cy="${y+.5}" r=".6"/>`).join("")}${scallion([[24,17],[31,23]])}`,{steam:true,spoon:true}),
+    // 소고기국밥(부산식): 빨간 국물 + 소고기 결 + 깍둑 무 + 콩나물 + 숟가락
+    sogogi: pot(`<ellipse ${D} opacity=".22" cx="24" cy="21" rx="15" ry="6"/><path d="M12 20c2-1.6 4.6-1.6 6.4-.4M13.4 22.6c2-1.4 4.4-1.4 6-.2"/><rect x="21" y="18.4" width="4.4" height="4" rx=".8" fill="var(--tofu,#fff)"/><rect x="26.4" y="21.6" width="4" height="3.6" rx=".8" fill="var(--tofu,#fff)"/><path d="M29 17.4c1.6.4 3 1.6 3.4 3.2M32.6 18.6l1.4-.8M31 23.6c1.4-.6 2.8-.2 3.6.8"/>${scallion([[16,24.4],[24,24.6]])}`,{steam:true,spoon:true}),
     // 날치알밥: 날치알 + 김 가루 + 채소
     albap: pot(`${dots([[19,19],[21,20.6],[23,19],[25,20.6],[22,22.2],[24,22.4],[20,22.4],[26,19]],1.1)}<path d="M28 18.5l5 1.2M28.5 21l5 1M28 23.4l4 .6"/><path d="M12 21c1-2 3-2.4 5-1.6M13 23.5c1.6-.8 3-.6 4 .2"/>`,{broth:false}),
     // 치즈날치알밥: 날치알 + 녹은 치즈
@@ -150,7 +153,7 @@ const POT_SVG = (() => {
 // 이름 → 뚝배기 그림 (없으면 null)
 function potKey(name){
   const R=[[/해물순두부/,"sundubu_sea"],[/순두부/,"sundubu_meat"],[/김치찌개/,"kimchi"],[/부대/,"budae"],[/된장/,"doenjang"],[/불고기|뚝배기/,"bulgogi"],
-   [/순대국밥/,"sundae"],[/국밥/,"dwaeji"],[/치즈.*알밥/,"cheese_albap"],[/닭갈비/,"dakgalbi"],[/돌솥|비빔밥/,"bibim"],[/알밥/,"albap"],[/찌개/,"kimchi"]];
+   [/순대국밥/,"sundae"],[/소고기국밥/,"sogogi"],[/국밥/,"dwaeji"],[/치즈.*알밥/,"cheese_albap"],[/닭갈비/,"dakgalbi"],[/돌솥|비빔밥/,"bibim"],[/알밥/,"albap"],[/찌개/,"kimchi"]];
   for(const [re,k] of R) if(re.test(name)) return k; return null;
 }
 

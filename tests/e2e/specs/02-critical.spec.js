@@ -80,10 +80,10 @@ test.describe("크리티컬 케이스", () => {
     const a = await A.newPage(), b = await B.newPage();
     try {
       await openApp(a);
-      await eat(a, "b3", "점심");
+      await eat(a, "b17", "점심");
       await a.locator('#detail [data-star="5"]').click();
       await a.locator('#detail [data-a="submit"]').click();
-      await expect.poll(() => serverRows(a, "reviews", { menu_id: "b3" }).then((r) => r.length)).toBe(1);
+      await expect.poll(() => serverRows(a, "reviews", { menu_id: "b17" }).then((r) => r.length)).toBe(1);
       await closeDialogs(a);
 
       await a.locator(".tab", { hasText: /^내 입맛$/ }).click();
@@ -104,11 +104,11 @@ test.describe("크리티컬 케이스", () => {
       await b.locator('[data-acct="restore"]').click();
       await expect(b.locator("#toast")).toContainText("기록을 복구했어요");
 
-      expect(await serverRows(b, "meals", { menu_id: "b3" })).toHaveLength(1);
-      expect(await serverRows(b, "reviews", { menu_id: "b3" })).toHaveLength(1);
+      expect(await serverRows(b, "meals", { menu_id: "b17" })).toHaveLength(1);
+      expect(await serverRows(b, "reviews", { menu_id: "b17" })).toHaveLength(1);
       expect(await db(b, () => me)).toBe(meB);                     // B는 자기 계정 그대로, 기록만 옮겨 옴
       expect(await serverRows(a, "meals")).toHaveLength(0);         // A에는 더 이상 없음
-      await openMenu(b, "b3");
+      await openMenu(b, "b17");
       await expect(b.locator('#detail [data-a="uneat"]')).toBeVisible();
     } finally {
       await cleanup(b).catch(() => {});

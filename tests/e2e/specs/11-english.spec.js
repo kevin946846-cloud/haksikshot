@@ -2,7 +2,7 @@
 const { test, expect } = require("@playwright/test");
 const { openApp, passIntro, db, cleanup } = require("../helpers");
 
-test("메뉴 43개 모두 영문 이름·한/영 소개·맵기·재료 정보가 있다", async ({ page }) => {
+test("판매 중인 메뉴 모두 영문 이름·한/영 소개·맵기·재료 정보가 있다", async ({ page }) => {
   await openApp(page);
   const bad = await db(page, () => MENUS.filter((m) => {
     const i = MENU_INFO[m.id];
@@ -112,7 +112,7 @@ test("첫 화면 밥톨이는 아침·점심·저녁마다 표정과 행동이 �
   expect(new Set(seen).size).toBe(3);
 });
 
-test("中文·Tiếng Việt·日本語: 메뉴 43개 이름·소개가 있고, 화면 4개에 한국어·영어 문구가 남지 않는다", async ({ page }) => {
+test("中文·Tiếng Việt·日本語: 판매 중인 메뉴 이름·소개가 있고, 화면 4개에 한국어·영어 문구가 남지 않는다", async ({ page }) => {
   await openApp(page, { keepIntro: true });
   try {
     const missing = await db(page, () => ["zh", "vi", "ja"].flatMap((l) => MENUS.filter((m) => !(MENU_I18N[l][m.id] && MENU_I18N[l][m.id][0] && MENU_I18N[l][m.id][1])).map((m) => l + ":" + m.id)));

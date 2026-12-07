@@ -15,7 +15,7 @@ test("메뉴 카드는 SVG 아이콘으로, 사진은 눌렀을 때 상세에서
     const keys = await db(page, () => Object.fromEntries(["i6", "i4", "i8", "y3", "i11", "b11", "b6", "y1", "y7", "b4", "b2"].map((id) => [id, iconKey(byId(id))])));
     expect(keys).toEqual({ i6: "stew", i4: "albap", i8: "albap", y3: "rice", i11: "gukbap", b11: "noodle", b6: "kimbap", y1: "cutlet", y7: "omurice", b4: "tteok", b2: "plainrice" });
 
-    // 메뉴 43개가 모두 서로 다른 그림 (45도 구도, 그릇 + 내용물)
+    // 메뉴판(판매 중)이 모두 서로 다른 그림 (45도 구도, 그릇 + 내용물)
     const all = await db(page, () => MENUS.map((m) => potKey(m.name) || restKey(m.name)));
     expect(all.every(Boolean)).toBe(true);
     expect(new Set(all).size).toBe(all.length);
@@ -38,7 +38,7 @@ test("메뉴 카드는 SVG 아이콘으로, 사진은 눌렀을 때 상세에서
   } finally { await cleanup(page); }
 });
 
-test("메뉴 아이콘 43개가 모두 48×48 틀 안에 그려진다 (잘림 없음)", async ({ page }) => {
+test("판매 중인 메뉴 아이콘이 모두 48×48 틀 안에 그려진다 (잘림 없음)", async ({ page }) => {
   await openApp(page);
   // 아이콘을 바깥 여백을 둔 큰 캔버스에 그려서, 틀 밖으로 나간 픽셀이 있는지 셈
   const over = await db(page, async () => {
