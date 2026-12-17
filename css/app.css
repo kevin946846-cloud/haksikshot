@@ -335,3 +335,5 @@ html:is([lang="zh-CN"],[lang="vi"],[lang="ja"]) :is(.bubble,h1,h2,.cat,.tp,.hn,.
 html:not([lang="ko"]) .dname h3{font-size:22px;line-height:1.25;overflow-wrap:anywhere}
 html:not([lang="ko"]) .cat{font-size:18px;white-space:nowrap}
 .nutri-panel .nrow{display:block}
+
+@media (max-width:379px){html:not([lang="ko"]) .cat{min-width:0;padding-inline:2px}html:not([lang="ko"]) .cat small{display:block;margin-left:0}}
