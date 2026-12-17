@@ -25,7 +25,7 @@
 | REQ-17 | 해외 시간대 기기에서도 한국 시간 기준 | `js/core.js` `kst` | `06-timezone` | 자동 |
 | REQ-18 | 서버 규칙: 남의 기록·가짜 품절·잘못된 값·AI 남용 차단 | RLS, FK·CHECK, `ai_quota_take` | `03-security` 7개 | 자동 |
 | REQ-19 | 개인정보 안내, 공유 미리보기·파비콘 | `privacy.html`, `index.html` head | `10-privacy` | 자동 |
-| REQ-20 | 사용 평가 설문(SUS·NPS)과 결과 집계 | `survey.html`, `survey_summary` | `09-survey` | 자동 |
+| REQ-20 | 사용 평가 설문(SUS·NPS)과 결과 집계 (집계는 개발자만) | `survey.html`, `survey_summary` | `09-survey` | 자동 |
 | REQ-21 | 메뉴 아이콘 43개, 캐릭터 표정 | `js/icons.js`, `js/mascot.js` | `08-icons` 3개 | 자동 |
 | REQ-22 | 배포: 헬스 체크, 보안 헤더, 비밀값 분리 | `api/health.js`, `vercel.json` | `12-deploy` 3개, `docker` 워크플로 | 자동 |
 | REQ-23 | 개인정보·비밀값이 저장소에 들어가지 않음 | `.gitleaks.toml` | `secrets` 워크플로 | 자동 |
