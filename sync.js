@@ -50,6 +50,18 @@ async function callVerify(kind, file, m) {
   } catch (e) { return { ok: false, reason: L("사진을 읽지 못했어요. 다른 사진을 골라 주세요","Couldn't read the photo. Please pick another one") } }
 }
 aiCheckFood = async (file, m) => { const r = await callVerify("food", file, m); if (!r.ok) return { match: false, reason: r.reason }; return r.verified ? { match: true, reason: r.reason, portion: r.portion, nutrition: r.nutrition } : { skipped: true } };
+// 이미 올라온 '미확인' 사진 다시 확인: 사진은 보내지 않고 메뉴만 (서버가 저장된 파일을 씀)
+aiRecheck = async (m) => {
+  try {
+    const call = sb.functions.invoke("verify-photo", { body: { kind: "recheck", menuId: m.id, lang: LANG } });
+    const res = await Promise.race([call, new Promise(r => setTimeout(() => r("timeout"), 25000))]);
+    if (res === "timeout") { hy(5000); return { ok: false, reason: L("확인이 오래 걸리고 있어요. 잠시 뒤 새로고침하면 결과가 반영돼요","The check is taking a while. Refresh shortly to see the result") } }
+    const { data, error } = res;
+    hy(800);
+    if (data && data.reason) data.reason = tx(data.reason);
+    return error || !data ? { ok: false, reason: L("서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요","Couldn't reach the server. Please try again shortly") } : data;
+  } catch (e) { return { ok: false, reason: L("서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요","Couldn't reach the server. Please try again shortly") } }
+};
 aiCheckSold = async (file, m) => { const r = await callVerify("sold", file, m); return r.ok ? { ok: true, reason: r.reason } : { ok: false, reason: r.reason } };
 
 // 메뉴판은 자주 안 바뀌므로 10분에 한 번만 받음 (나머지 데이터는 30초마다)

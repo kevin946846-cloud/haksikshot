@@ -14,7 +14,7 @@
 | REQ-06 | 별점·후기: 1인 메뉴당 1개, 먹음 인증 표시, 글은 글자로만 | `sync.js` upsert, `reviews` PK·트리거, `esc()` | `01-flows` 별점, `02-critical` C2 | 자동 |
 | REQ-07 | 다른 학생 평가 합산: 평균 별점, 후기, 투표 수 | DB 함수 `menu_rating`·`recent_reviews`·`vote_counts` | `05-aggregate` 두 사람 집계 | 자동 |
 | REQ-08 | 영양 추정에 학생 전체 '양' 평가 다수결 반영, 근거 표시 | `js/views.js` `portionInfo`·`nut`, DB 함수 `menu_portion` | `05-aggregate` '양' 평가 3명 | 자동 |
-| REQ-09 | 사진 올리기: 먹음 체크한 메뉴만, AI로 메뉴 일치 확인 | `supabase/functions/verify-photo` | `03-security` 거절 경로, `11-english` 서버 응답 | 부분 (AI 판정 성공 경로는 Gemini 키가 없는 CI에서 확인 불가 → 운영 로그로 수동 확인) |
+| REQ-09 | 사진 올리기: 먹음 체크한 메뉴만, AI로 메뉴 일치 확인 (미확인 사진은 다시 확인·교체 가능) | `supabase/functions/verify-photo` | `03-security` 거절 경로, `11-english` 서버 응답, `14-photo-recheck` | 부분 (AI 판정 성공 경로는 Gemini 키가 없는 CI에서 확인 불가 → 운영 로그로 수동 확인) |
 | REQ-10 | 품절 제보: 사진·AI 확인 필수, 매일 19시 초기화 | `verify-photo`, `purgeSold` | `03-security`, `02-critical` C3 | 부분 (AI 성공 경로 수동) |
 | REQ-11 | 추천: 다이어트·벌크업·가성비, 주간 가성비 투표(이번 주만) | `js/views.js` `renderReco`, `votes` 트리거 | `01-flows` 투표, `03-security` 주차 | 자동 |
 | REQ-12 | 내 입맛 분석·식사 기록 | `js/views.js` `renderTaste` | `01-flows` 먹음 체크 1/3 (분석 계산 자체는 테스트 없음) | 부분 |

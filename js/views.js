@@ -7,6 +7,7 @@ let sample=null,aiImages=false;
 // 실제 구현은 sync.js의 callVerify (서버 함수 verify-photo 호출)
 let aiCheckFood = async () => ({ skipped: true });
 let aiCheckSold = async () => ({ skipped: true });
+let aiRecheck = async () => ({ ok: false });   // 이미 올라온 '미확인' 사진을 AI로 다시 확인 (sync.js)
 const aiErr=e=>e&&e.code==="not_granted"?L("AI 사용을 허용하지 않아 확인할 수 없어요","AI use isn't allowed, so the photo can't be checked"):e&&e.code==="rate_limited"?L("요청이 많아요. 잠시 후 다시 시도해 주세요","Too many requests. Please try again shortly"):e&&e.code==="image_rejected"?L("이 사진은 확인할 수 없어요. 다른 사진을 골라 주세요","This photo can't be checked. Please pick another one"):L("사진 확인에 실패했어요. 다시 시도해 주세요","Photo check failed. Please try again");
 function shrink(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const img=new Image();img.onerror=rej;img.onload=()=>{const w=Math.min(560,img.width),h=Math.round(img.height*w/img.width),c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);res(c.toDataURL("image/jpeg",.72))};img.src=fr.result};fr.readAsDataURL(file)})}
 
@@ -41,7 +42,8 @@ function rate(id,scope){
   return {avg:n?sum/n:0,n};
 }
 const weekSales=id=>(SALES[id]||0)+st.meals.filter(x=>x.id===id&&Date.now()-x.at<7*DAY).length;
-const recentPhoto=id=>{const p=st.photos[id];return p&&Date.now()-p.at<7*DAY?p:null};
+// 7일 안에 올라온 'AI 확인된' 사진만 새 사진을 막음 (미확인 사진은 새 사진으로 바꿔 올릴 수 있음)
+const recentPhoto=id=>{const p=st.photos[id];return p&&p.verified&&Date.now()-p.at<7*DAY?p:null};
 function tasteScores(){
   const sc={};const add=(m,w)=>m.tags.forEach(t=>sc[t]=(sc[t]||0)+w);
   st.meals.forEach(x=>{const m=byId(x.id);if(m)add(m,1)});
@@ -178,6 +180,7 @@ function renderDetail(){
   else actions=`<div class="actions">${st.plans[m.id]?`<button class="btn" data-a="unpick">${L("예정 취소","Remove from plan")}</button>`:`<button class="btn ticket" data-a="pick">${pickL}</button>`}<button class="btn primary" data-a="eat">${L("먹음 체크","I ate this")}<small>${L("오늘","today")} ${tm.length}/3</small></button></div>`;
   const photoBtn=!e?`<button class="btn" disabled>${L("메뉴 사진 올리기","Post a photo")}<small>${L("먹음 체크 후 가능","after checking the meal")}</small></button>`:rp?`<button class="btn" disabled>${L(`최근 사진이 있어요 (${ago(rp.at)})`,`Recent photo exists (${ago(rp.at)})`)}</button>`
     :`<label class="btn">${b==="photo"?checking:L("메뉴 사진 올리기","Post a photo")}<input type="file" accept="image/*" data-a="photo"${b?" disabled":""}></label>`;
+  const recheckBtn=ph&&!ph.verified?`<button class="btn" data-a="recheck"${b?" disabled":""}>${b==="recheck"?checking:L("AI로 다시 확인","Check again with AI")}<small>${L("올라온 미확인 사진","the unverified photo")}</small></button>`:"";
   const soldBtn=so?"":`<label class="btn warn">${b==="sold"?checking:L("품절 제보 (사진 필요)","Report sold out (photo)")}<input type="file" accept="image/*" data-a="soldphoto"${b?" disabled":""}></label>`;
   const nb=n=>`<div><b>${n.kcal}</b><span>kcal</span></div><div><b>${n.protein}g</b><span>${L("단백질","protein")}</span></div><div><b>${n.carbs}g</b><span>${L("탄수화물","carbs")}</span></div><div><b>${n.sugar}g</b><span>${L("당","sugar")}</span></div>`;
   const inf=info(m),about=inf?`<div class="panel about"><h4>${L("메뉴 소개","About this dish")}${inf.hot?` <span class="hot" aria-label="${L("매운 정도","Spicy")} ${inf.hot}/3">${"●".repeat(inf.hot)}<small>${L(["","조금 매워요","매워요","아주 매워요"][inf.hot],["","a little spicy","spicy","very spicy"][inf.hot])}</small></span>`:` <small>${L("맵지 않아요","not spicy")}</small>`}</h4><p>${esc(mdesc(m))}</p>${inf.has.length?`<div class="has"><span class="hint">${L("보통 들어가는 재료","Usually contains")}</span>${inf.has.map(h=>`<span class="pill">${L(...HAS[h])}</span>`).join("")}</div>`:""}<span class="hint">${L("일반적인 조리법 기준이에요. 알레르기나 종교상 가리는 음식이 있으면 직원에게 꼭 확인하세요.","Based on typical recipes. If you have allergies or dietary restrictions (e.g. halal, vegetarian), please check with the staff.")}</span></div>`:"";
@@ -193,7 +196,7 @@ function renderDetail(){
     ${b?`<div class="status">${L("AI가 사진을 확인하고 있어요…","AI is checking the photo…")}</div>`:""}
     ${lastMsg&&lastMsg.id===m.id?`<div class="status ${lastMsg.bad?"bad":""}">${esc(lastMsg.text)}</div>`:""}
     ${actions}
-    <div class="actions">${photoBtn}${soldBtn}</div>
+    <div class="actions">${recheckBtn}${photoBtn}${soldBtn}</div>
     <span class="hint" style="margin-top:-8px">${L("품절 표시는 사진으로 확인된 제보만 올라가고, 매일 19시에 초기화돼요.","Only photo-verified sold-out reports are shown. They reset daily at 7 pm.")}</span>
     <div class="panel nutri-panel"><h4>${L("1인분 영양성분","Nutrition per serving")} <small>${L("추정치","estimate")}</small></h4><div class="nutri">${nb(nut(m))}</div>
       <span class="nrow">① ${L("메뉴 이름 기준","By menu name")}: ${m.n.kcal}kcal · ${L("단백질","protein")} ${m.n.protein}g</span>

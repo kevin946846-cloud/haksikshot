@@ -62,7 +62,7 @@ supabase functions deploy verify-photo --no-verify-jwt
 | Supabase URL · 공개 키(anon) | 브라우저 앱 | `config.js` (저장소) | 공개용. 권한은 RLS가 막음 |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | 헬스 체크 함수 (선택) | Vercel 환경변수 | 공개용 (없으면 `config.js`와 같은 값) |
 | `GEMINI_API_KEY` | `verify-photo` | Supabase → Edge Functions → Secrets | **비밀** |
-| `GEMINI_PRIMARY_MODEL`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | `verify-photo` 모델 순서 | Supabase Secrets | 비밀 아님 |
+| `GEMINI_PRIMARY_MODEL`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | `verify-photo` 모델 순서 (2026-12-17부터 운영 `GEMINI_PRIMARY_MODEL=gemini-3.5-flash-lite`: 3.6·3.8-flash가 9~10초 시간 초과) | Supabase Secrets | 비밀 아님 |
 | `FOOD_DAILY_LIMIT`, `SOLD_DAILY_LIMIT` | 1인 하루 AI 확인 횟수 (기본 5·10) | Supabase Secrets | 비밀 아님 |
 | `SUPABASE_SERVICE_ROLE_KEY` | `verify-photo` 안에서만 | Supabase가 자동으로 넣음 | **비밀** (저장소·화면에 없음) |
 | `GEMINI_API_KEY`, `WEB_PORT`, `PUBLIC_URL` | 로컬 Docker | `.env` (Git에 없음, `.env.example` 참고) | 키는 비밀 |
