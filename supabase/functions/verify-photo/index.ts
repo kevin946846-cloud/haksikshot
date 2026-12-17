@@ -1,4 +1,5 @@
 // 사진/품절 제보 검증: 규칙 확인 → AI 판정 → 저장. 보는 사람의 계정과 무관하게 서버가 처리.
+// kind: food(메뉴 사진) · sold(품절 제보) · recheck(이미 올라온 '미확인' 사진을 AI로 다시 확인)
 import { createClient } from "npm:@supabase/supabase-js@2";
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
 
@@ -30,12 +31,20 @@ async function sweep(admin: ReturnType<typeof createClient>) {
   } catch (e) { console.error("sweep", String(e)); }
 }
 
+// 저장된 사진(바이트)을 Gemini에 보낼 base64로 (큰 배열을 한 번에 펼치지 않도록 나눠서)
+function toB64(bytes: Uint8Array) {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
 async function ask(prompt: string, b64: string) {
   const key = Deno.env.get("GEMINI_API_KEY");
   if (!key) return null;
-  // 빠른 모델(gemini-3.6-flash, 실측 1.7~2.6초)을 먼저, 실패하면 GEMINI_MODEL(3.8, 과부하·9초 이상 잦음)로.
+  // 가벼운 모델(gemini-3.5-flash-lite, 실측 약 2.2초)을 먼저, 실패하면 GEMINI_MODEL로.
+  // 2026-12-17: 3.6-flash·3.8-flash가 계속 9~10초 시간 초과 → 운영 secret GEMINI_PRIMARY_MODEL을 lite로 바꾸고 기본값도 맞춤
   // 전체 19초 안에 끝냄(화면은 25초에 풀림), 다 실패하면 '미확인'. 순서는 GEMINI_PRIMARY_MODEL secret으로 바꿀 수 있음
-  const models = [...new Set([Deno.env.get("GEMINI_PRIMARY_MODEL") ?? "gemini-3.6-flash", Deno.env.get("GEMINI_MODEL"), Deno.env.get("GEMINI_FALLBACK_MODEL")].filter(Boolean))] as string[];
+  const models = [...new Set([Deno.env.get("GEMINI_PRIMARY_MODEL") ?? "gemini-3.5-flash-lite", Deno.env.get("GEMINI_MODEL"), Deno.env.get("GEMINI_FALLBACK_MODEL")].filter(Boolean))] as string[];
   const deadline = Date.now() + 19_000;
   for (let attempt = 1; attempt <= models.length; attempt++) {
     const model = models[attempt - 1], left = deadline - Date.now();
@@ -78,26 +87,61 @@ Deno.serve(async (req) => {
   if (!user) return J({ ok: false, reason: T("로그인 정보가 없어요. 새로고침해 주세요", "You're not signed in. Please refresh the page") });
   const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
-  if (!["food", "sold"].includes(kind) || !/^[iyb]\d{1,2}$/.test(menuId ?? "") || typeof image !== "string" || image.length > 600_000)
+  if (!["food", "sold", "recheck"].includes(kind) || !/^[iyb]\d{1,2}$/.test(menuId ?? "") || (kind !== "recheck" && (typeof image !== "string" || image.length > 600_000)))
     return J({ ok: false, reason: T("잘못된 요청이에요", "Invalid request") });
-  const name = String(menuName ?? "").slice(0, 30), b64 = image.replace(/^data:image\/jpeg;base64,/, "");
+  const name = String(menuName ?? "").slice(0, 30), b64 = kind === "recheck" ? "" : image.replace(/^data:image\/jpeg;base64,/, "");
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);   // KST 날짜
 
   if (kind === "food") {
     const ate = await admin.from("meals").select("menu_id").eq("user_id", user.id).eq("menu_id", menuId).eq("day", today);
     if (!ate.data?.length) return J({ ok: false, reason: T("오늘 먹음 체크한 메뉴만 사진을 올릴 수 있어요", "You can only post photos of menus you checked today") });
-    const recent = await admin.from("photos").select("menu_id").eq("menu_id", menuId).gte("created_at", new Date(Date.now() - 7 * 864e5).toISOString());
+    // 7일 제한은 AI 확인된 사진에만: '미확인' 사진은 누구든 새 사진으로 바꿔 올릴 수 있음
+    const recent = await admin.from("photos").select("menu_id").eq("menu_id", menuId).eq("verified", true).gte("created_at", new Date(Date.now() - 7 * 864e5).toISOString());
     if (recent.data?.length) return J({ ok: false, reason: T("최근 7일 안에 올라온 사진이 있어요", "A photo was already posted in the last 7 days") });
   }
 
-  // Gemini를 부르기 직전에 1회 차감 (규칙에 걸려 AI까지 안 간 요청은 세지 않음)
-  const quota = await admin.rpc("ai_quota_take", { p_user: user.id, p_kind: kind, p_lim: LIMIT[kind as "food" | "sold"] });
-  if (quota.error) console.error("quota", quota.error.message);   // 횟수 기록이 실패해도 확인 자체는 막지 않음
-  else if (quota.data === false)
-    return J({ ok: false, limited: true, reason: T(`오늘 ${LABEL[kind as "food" | "sold"]} ${LIMIT[kind as "food" | "sold"]}번까지예요. 내일 다시 해 주세요`, `You can do ${LIMIT[kind as "food" | "sold"]} ${LABEL_EN[kind as "food" | "sold"]} a day. Please try again tomorrow`) });
+  // Gemini를 부르기 직전에 1회 차감 (규칙에 걸려 AI까지 안 간 요청은 세지 않음). 다시 확인은 사진 확인 횟수에서 뺌
+  const qk = (kind === "recheck" ? "food" : kind) as "food" | "sold";
+  const takeQuota = async () => {
+    const quota = await admin.rpc("ai_quota_take", { p_user: user.id, p_kind: qk, p_lim: LIMIT[qk] });
+    if (quota.error) { console.error("quota", quota.error.message); return null; }   // 횟수 기록이 실패해도 확인 자체는 막지 않음
+    return quota.data === false
+      ? J({ ok: false, limited: true, reason: T(`오늘 ${LABEL[qk]} ${LIMIT[qk]}번까지예요. 내일 다시 해 주세요`, `You can do ${LIMIT[qk]} ${LABEL_EN[qk]} a day. Please try again tomorrow`) })
+      : null;
+  };
+  const foodPrompt = (nm: string, ct: unknown, nn: { kcal?: unknown; protein?: unknown; carbs?: unknown; sugar?: unknown } | undefined) =>
+    `학식 메뉴 사진 검증 작업이야. 메뉴 이름: "${nm}" (분류: ${ct}). 1) 사진이 이 메뉴의 실제 음식 사진인지 판단해. 음식이 아니거나, 누가 봐도 다른 메뉴거나, 부적절한 사진이면 match=false. 같은 계열의 음식이면 match=true. 2) match=true면 사진에 보이는 1인분 양을 기준으로 영양성분을 추정해. 메뉴 이름 기준 기본 추정치는 ${num(nn?.kcal)}kcal, 단백질 ${num(nn?.protein)}g, 탄수화물 ${num(nn?.carbs)}g, 당 ${num(nn?.sugar)}g 이야. JSON만 답해: {"match":true,"reason":"한국어 한 문장","reason_en":"same sentence in English"${extraKey},"portion":"적음|보통|많음","nutrition":{"kcal":0,"protein":0,"carbs":0,"sugar":0}}`;
+  const nutOf = (a: { nutrition?: { kcal?: unknown; protein?: unknown; carbs?: unknown; sugar?: unknown } } | null) =>
+    a?.nutrition && typeof a.nutrition.kcal === "number"
+      ? { kcal: num(a.nutrition.kcal), protein: num(a.nutrition.protein, 300), carbs: num(a.nutrition.carbs, 500), sugar: num(a.nutrition.sugar, 300) } : null;
+  const portionOf = (a: { portion?: unknown } | null) => (["적음", "보통", "많음"].includes(a?.portion as string) ? (a!.portion as string) : null);
+
+  // 다시 확인: 이미 올라온 '미확인' 사진을 서버에 저장된 파일 그대로 AI에 다시 보냄 (Gemini가 느리거나 실패했던 사진용)
+  if (kind === "recheck") {
+    const row = (await admin.from("photos").select("path,verified").eq("menu_id", menuId).maybeSingle()).data;
+    if (!row || row.verified) return J({ ok: false, reason: T("다시 확인할 미확인 사진이 없어요", "There's no unverified photo to check") });
+    const menu = (await admin.from("menus").select("name,category,kcal,protein,carbs,sugar").eq("id", menuId).maybeSingle()).data;
+    if (!menu) return J({ ok: false, reason: T("잘못된 요청이에요", "Invalid request") });
+    const limited = await takeQuota();
+    if (limited) return limited;
+    const file = await admin.storage.from("photos").download(row.path);
+    if (file.error || !file.data) return J({ ok: false, reason: T("저장된 사진을 읽지 못했어요", "Couldn't read the saved photo") });
+    const ai = await ask(foodPrompt(menu.name, menu.category, menu), toB64(new Uint8Array(await file.data.arrayBuffer())));
+    const why = (fallback: string) => (en ? ai?.reason_tr || ai?.reason_en || ai?.reason : ai?.reason) || fallback;
+    if (!ai) return J({ ok: false, reason: T("지금은 AI 확인이 어려워요. 잠시 후 다시 해 주세요", "AI check is unavailable right now. Please try again shortly") });
+    if (ai.match !== true) return J({ ok: false, reason: why(T(`${menu.name} 사진이 아닌 것 같아요`, `This doesn't look like ${menu.name}`)) });   // 사진은 '미확인' 그대로 둠
+    const nut = nutOf(ai), portion = portionOf(ai);
+    // 그 사이 다른 사진으로 바뀌었으면 건드리지 않음 (path로 확인)
+    const up = await admin.from("photos").update({ verified: true, nutrition: nut, portion }).eq("menu_id", menuId).eq("path", row.path).select("menu_id");
+    if (up.error || !up.data?.length) return J({ ok: false, reason: T("그 사이 사진이 바뀌었어요. 새로고침해 주세요", "The photo changed meanwhile. Please refresh") });
+    return J({ ok: true, verified: true, reason: why(""), portion, nutrition: nut });
+  }
+
+  const limited = await takeQuota();
+  if (limited) return limited;
 
   const prompt = kind === "food"
-    ? `학식 메뉴 사진 검증 작업이야. 메뉴 이름: "${name}" (분류: ${cat}). 1) 사진이 이 메뉴의 실제 음식 사진인지 판단해. 음식이 아니거나, 누가 봐도 다른 메뉴거나, 부적절한 사진이면 match=false. 같은 계열의 음식이면 match=true. 2) match=true면 사진에 보이는 1인분 양을 기준으로 영양성분을 추정해. 메뉴 이름 기준 기본 추정치는 ${num(n?.kcal)}kcal, 단백질 ${num(n?.protein)}g, 탄수화물 ${num(n?.carbs)}g, 당 ${num(n?.sugar)}g 이야. JSON만 답해: {"match":true,"reason":"한국어 한 문장","reason_en":"same sentence in English"${extraKey},"portion":"적음|보통|많음","nutrition":{"kcal":0,"protein":0,"carbs":0,"sugar":0}}`
+    ? foodPrompt(name, cat, n)
     : `학식 품절 제보 검증 작업이야. 사진이 식당 키오스크나 메뉴판이고, 그 안에 "${name}" 메뉴가 품절로 표시되어 있는지 판단해. 메뉴 이름과 품절 표시가 함께 보이면 ok=true, 다른 메뉴만 품절이거나 판단할 수 없으면 ok=false. JSON만 답해: {"ok":true,"reason":"한국어 한 문장","reason_en":"same sentence in English"${extraKey}}`;
   const ai = await ask(prompt, b64);
   const why = (fallback: string) => (en ? ai?.reason_tr || ai?.reason_en || ai?.reason : ai?.reason) || fallback;
@@ -126,9 +170,7 @@ Deno.serve(async (req) => {
     if (!(await dropPrev(await admin.from("sold").upsert({ menu_id: menuId, reported_by: user.id, created_at: now, verified: true, proof_path: path, reason: ai.reason ?? "" }, { onConflict: "menu_id" })))) return FAIL;
     return J({ ok: true, verified: true, reason: why("") });
   }
-  const nut = ai?.nutrition && typeof ai.nutrition.kcal === "number"
-    ? { kcal: num(ai.nutrition.kcal), protein: num(ai.nutrition.protein, 300), carbs: num(ai.nutrition.carbs, 500), sugar: num(ai.nutrition.sugar, 300) } : null;
-  const portion = ["적음", "보통", "많음"].includes(ai?.portion) ? ai.portion : null;
+  const nut = nutOf(ai), portion = portionOf(ai);
   if (!(await dropPrev(await admin.from("photos").upsert({ menu_id: menuId, path, uploaded_by: user.id, created_at: now, verified: !!ai, nutrition: nut, portion }, { onConflict: "menu_id" })))) return FAIL;
   return J({ ok: true, verified: !!ai, reason: ai ? why("") : undefined, portion, nutrition: nut });
 });
