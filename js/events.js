@@ -27,6 +27,15 @@ document.addEventListener("click",e=>{
     toast(L(`${sl.dataset.slot} 먹음 체크 완료. 사진도 올릴 수 있어요`,`${tr(sl.dataset.slot)} checked! You can post a photo too`),"yum");save();render();return}
   const b=e.target.closest("button[data-a]");if(!b||!openId)return;const id=openId,a=b.dataset.a;
   if(a==="eat"){slotOpen=true;renderDetail();return}
+  if(a==="recheck"){   // 미확인 사진을 서버에 저장된 파일로 AI가 다시 확인
+    if(busy[id])return;busy[id]="recheck";lastMsg=null;renderDetail();
+    aiRecheck(byId(id)).then(r=>{
+      if(r.ok&&r.verified&&st.photos[id]){
+        const n=r.nutrition&&typeof r.nutrition.kcal==="number"?{kcal:Math.round(r.nutrition.kcal),protein:Math.round(r.nutrition.protein||0),carbs:Math.round(r.nutrition.carbs||0),sugar:Math.round(r.nutrition.sugar||0)}:null;
+        Object.assign(st.photos[id],{verified:true,nutrition:n,portion:r.portion});lastMsg={id,text:L("AI 확인을 마쳤어요. ","AI check done. ")+(r.reason||"")};
+      } else lastMsg={id,bad:true,text:r.reason||L("다시 확인하지 못했어요","Couldn't check it again")};
+      delete busy[id];save();render();
+    });return}
   if(a==="slotcancel"){slotOpen=false;renderDetail();return}
   if(a==="pick"){st.plans[id]=Date.now();toast(L("먹을 예정에 담았어요","Added to your plan"))}
   if(a==="unpick"){delete st.plans[id];toast(L("예정을 취소했어요","Removed from your plan"))}
