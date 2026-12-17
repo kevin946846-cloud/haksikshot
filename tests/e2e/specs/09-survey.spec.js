@@ -1,16 +1,17 @@
-// 사용 평가 설문: 화면에서 답하고 제출 → DB 저장 → 결과 화면 집계에 반영, 다시 내면 수정(1인 1응답)
+// 사용 평가 설문: 화면에서 답하고 제출 → DB 저장, 다시 내면 수정(1인 1응답). 집계는 개발자만(앱 사용자는 못 봄)
 const { test, expect } = require("@playwright/test");
 const { db, cleanup } = require("../helpers");
 
 const pick = (page, name, value) => page.locator(`[name="${name}"][value="${value}"]`).check({ force: true });
 
-test("설문 제출 → 결과 집계 반영, 다시 내면 1명 그대로 수정", async ({ page }) => {
+test("설문 제출 → 내 응답 저장, 다시 내면 1명 그대로 수정, 집계는 비공개", async ({ page }) => {
   page.on("dialog", (d) => d.accept());
   await page.goto("/");
   await expect(page.locator('a[href*="survey"]')).toHaveCount(0);   // 설문은 앱과 분리: 앱 화면에는 링크 없음
   await page.goto("/survey");                                       // 따로 공유하는 짧은 주소
   await page.waitForFunction(() => typeof me !== "undefined" && !!me, null, { timeout: 30_000 });
-  const before = await db(page, async () => (await sb.rpc("survey_summary")).data.n);
+  // 집계 함수는 앱 사용자가 실행할 수 없음 (권한 오류 42501)
+  expect(await db(page, async () => (await sb.rpc("survey_summary")).error?.code)).toBe("42501");
 
   // 필수 문항을 빼고 내면 막힘
   await page.locator("#submit").click();
@@ -33,9 +34,9 @@ test("설문 제출 → 결과 집계 반영, 다시 내면 1명 그대로 수�
   await pick(page, "nps", "6");
   await page.locator("#submit").click();
   await expect(page.locator("#done")).toBeVisible();
-  const after = await db(page, async () => (await sb.rpc("survey_summary")).data);
-  expect(after.n).toBe(before + 1);
-  expect(after.texts.good).toContain("E2E 설문 테스트: 아이콘이 좋아요 <b>굵게</b>");
+  const mine = await db(page, async () => (await sb.from("survey_responses").select("answers").eq("user_id", me)).data);
+  expect(mine).toHaveLength(1);                                   // 다시 내도 1명
+  expect(mine[0].answers).toMatchObject({ nps: 6, good: "E2E 설문 테스트: 아이콘이 좋아요 <b>굵게</b>" });
 
   // 다른 사람 응답은 읽거나 대신 쓸 수 없음
   const sec = await db(page, async () => ({
@@ -44,14 +45,10 @@ test("설문 제출 → 결과 집계 반영, 다시 내면 1명 그대로 수�
     bad: (await sb.from("survey_responses").upsert({ user_id: me, answers: { sus: [9,3,3,3,3,3,3,3,3,3], nps: 5 } }, { onConflict: "user_id" })).error?.code,
   }));
   expect(sec).toEqual({ others: 0, forge: "42501", bad: "23514" });
-  // 결과 화면: 숫자가 보이고, 주관식 HTML은 글자로만
-  await page.getByRole("link", { name: "결과 보기" }).click();
-  await expect(page).toHaveURL(/\/results$/);
-  await expect(page.locator("#k-n")).toHaveText(String(after.n));
-  await expect(page.locator("#t-good")).toContainText("<b>굵게</b>");
-  await expect(page.locator("#t-good b")).toHaveCount(0);
-
-  await page.goBack();                                     // 설문 화면(로그인 정보 있음)으로 돌아가 정리
-  await page.waitForFunction(() => typeof me !== "undefined" && !!me);
+  // 완료 화면에 결과 보기 링크 없음, /results는 비공개 안내만 (숫자·주관식 없음)
+  await expect(page.locator('#done a[href*="results"]')).toHaveCount(0);
   await cleanup(page);
+  await page.goto("/results");
+  await expect(page.locator("#private h2")).toHaveText("결과는 개발자만 확인해요");
+  await expect(page.locator("body")).not.toContainText("E2E 설문 테스트");
 });
