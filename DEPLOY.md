@@ -71,8 +71,7 @@ supabase functions deploy verify-photo --no-verify-jwt
 
 ## DB
 
-- **마이그레이션**: `supabase/migrations/` (baseline → storage 정책 → 판매 여부 → 외래 키 → 설문 → … → 설문 집계 비공개). 운영 DB를 대시보드에서 손으로 고치지 않는다.
-- **설문 결과 확인**: 대시보드 SQL 편집기에서 `select public.survey_summary();` (읽기만 하는 조회. 앱 사용자는 실행 권한 없음).
+- **마이그레이션**: `supabase/migrations/` (baseline → storage 정책 → 판매 여부 → 외래 키 → 설문). 운영 DB를 대시보드에서 손으로 고치지 않는다.
 - **시드**: `supabase/seed.sql` (메뉴 43개). 로컬 Docker DB에만 넣는다.
 - **백업**: 무료 플랜은 백업을 내려받을 수 없어서 직접 뜬다. Connect 화면의 **Session pooler(5432)** 주소를 이 터미널에서만 잠깐 쓴다.
 
