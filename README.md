@@ -82,7 +82,8 @@ docker-compose.yml, docker/          전체 스택 로컬 실행 (화면·게이
    supabase secrets set GEMINI_API_KEY=<키>
    supabase functions deploy verify-photo --no-verify-jwt
    ```
-   모델 순서는 `GEMINI_PRIMARY_MODEL`(기본 `gemini-3.6-flash`) → `GEMINI_MODEL` secret으로 바꿀 수 있습니다.
+   모델 순서는 `GEMINI_PRIMARY_MODEL`(기본 `gemini-3.5-flash-lite`) → `GEMINI_MODEL` secret으로 바꿀 수 있습니다.
+   AI가 응답하지 못해 '미확인'으로 올라간 사진은 상세 화면의 **AI로 다시 확인**으로 다시 판정받거나, 새 사진으로 바꿔 올릴 수 있습니다.
 5. **GitHub에 올리기**
    ```bash
    git init && git add . && git commit -m "학식샷 첫 배포"
