@@ -108,18 +108,19 @@ function renderReco(){
   const wk=wkKey(),prev=st.rankHist[wkKey(Date.now()-7*DAY)];
   if(isV&&!st.rankHist[wk]){st.rankHist[wk]=list.map(m=>m.id);API.rankHist(wk,st.rankHist[wk]);save()}
   const order=isV?(st.rankHist[wk]||list.map(m=>m.id)).map(byId).filter(m=>m&&avail(m)):list;
-  const move=(m,i)=>{if(!prev)return `<span class="mv">NEW</span>`;const j=prev.indexOf(m.id);return j<0?`<span class="mv">NEW</span>`:j>i?`<span class="mv up">${ICON.up}${j-i}</span>`:j<i?`<span class="mv dn">${ICON.down}${i-j}</span>`:`<span class="mv">-</span>`};
+  // 순위 변화 표식 (11-02): 지난주 기록이 없으면 표식 없음, 지난주 목록에 없던 메뉴는 NEW, 같으면 '변동 없음'을 글자로
+  const move=(m,i)=>{if(!prev)return "";const j=prev.indexOf(m.id);return j<0?`<span class="mv new">NEW</span>`:j>i?`<span class="mv up">${ICON.up}${j-i}</span>`:j<i?`<span class="mv dn">${ICON.down}${i-j}</span>`:`<span class="mv same">${L("변동 없음","No change")}</span>`};
   const vote=m=>{const v=votesFor(m.id);return `<div class="vote"><button data-vote="1" data-id="${m.id}" aria-pressed="${v.mine===1}">${L("추천","Up")} ${v.up}</button><button data-vote="-1" data-id="${m.id}" aria-pressed="${v.mine===-1}">${L("비추천","Down")} ${v.down}</button></div>`};
   if(isV){const ws=kst(weekStart()),we=kst(weekStart()+6*DAY);$("#reco-slot").textContent=`${ws.mo}/${ws.d}~${we.mo}/${we.d} · ${L("매주 월요일 갱신","updated every Monday")}`}
   const t1=isV?order[0]:top;
-  $("#reco-hero").innerHTML=`<div class="herowrap"><button class="pickhero" data-open="${t1.id}"><span class="eyebrow">${L(`${g.label} 1순위`,`#1 ${tr(g.label)}`)} · ${tr(t1.cat)}${isV?" · "+move(t1,0):""}</span><span class="hn">${mnameHtml(t1)}</span><span class="why">${g.why(t1)}</span>
+  $("#reco-hero").innerHTML=`<div class="herowrap"><button class="pickhero" data-open="${t1.id}"><span class="eyebrow">${[L(`${g.label} 1순위`,`#1 ${tr(g.label)}`),tr(t1.cat),isV?move(t1,0):""].filter(Boolean).join(" · ")}</span><span class="hn">${mnameHtml(t1)}</span><span class="why">${g.why(t1)}</span>
     <span class="bignums">${isV?`<div><b>${t1.off}%</b><span>${L("시중가 대비 할인","off restaurant price")}</span></div><div><b>${won(t1.save)}</b><span>${L("아끼는 돈","you save")}</span></div><div><b>${won(t1.price)}</b><span>${L("학식 가격","cafeteria price")}</span></div>`:nums}</span></button>${isV?vote(t1):""}</div>`;
   if(isV){
     const maxM=Math.max(...order.map(m=>m.market));
     $("#reco-sub").textContent=L("이번 주 가성비 랭킹","This week's value ranking");
     $("#reco-list").innerHTML=order.slice(1).map((m,i)=>`<div class="vr"><button class="cr" data-open="${m.id}"><span class="n">${i+2}</span><span class="t"><span>${mnameHtml(m)} ${move(m,i+1)}</span><span>${L(`${m.off}% 저렴`,`${m.off}% cheaper`)}</span></span>
       <span class="bars"><span>${L("학식","Here")}</span><i><u style="width:${Math.round(m.price/maxM*100)}%"></u></i><span>${k1(m.price)}</span><span>${L("시중","Outside")}</span><i class="k"><u style="width:${Math.round(m.market/maxM*100)}%"></u></i><span>${k1(m.market)}</span></span></button>${vote(m)}</div>`).join("");
-    $("#reco-note").textContent=L(...g.note)+L(" 시중 가격은 추정치예요."," Restaurant prices are estimates.");
+    $("#reco-note").textContent=L(...g.note)+(prev?L(" 이름 옆 표시는 지난주 대비 순위 변화예요(NEW는 지난주 순위에 없던 메뉴)."," The mark next to each name is the change from last week (NEW = not ranked last week)."):L(" 지난주 순위 기록이 없어서 순위 변화는 다음 주부터 보여요."," There's no ranking from last week yet, so rank changes will show from next week."))+L(" 시중 가격은 추정치예요."," Restaurant prices are estimates.");
     return;
   }
   const rest=list.slice(1,8),maxP=Math.max(...list.slice(0,8).map(m=>m.n.protein)),maxK=Math.max(...list.slice(0,8).map(m=>m.n.kcal));

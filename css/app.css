@@ -35,8 +35,8 @@ h2{font-family:var(--display);font-weight:400;font-size:22px;margin:4px 0 0;text
 .slotbar{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
 .slotbar .sl{padding:3px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-weight:700}
 .slotbar .sl.on{background:var(--accent);border-color:var(--accent);color:var(--surface)}
-.cats{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
-.cat{font:inherit;font-family:var(--display);font-size:20px;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:8px 4px;cursor:pointer}
+.cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.cat{min-width:0;font:inherit;font-family:var(--display);font-size:20px;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:8px 4px;cursor:pointer}
 .cat[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
 .cat small{font-family:var(--body);font-size:12px;margin-left:4px}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -238,7 +238,7 @@ nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:
 .vote button{font:inherit;font-size:12.5px;font-weight:700;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:4px 12px;cursor:pointer;font-variant-numeric:tabular-nums}
 .vote button[aria-pressed="true"][data-vote="1"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
 .vote button[aria-pressed="true"][data-vote="-1"]{background:var(--sold);border-color:var(--sold);color:var(--surface)}
-.mv{font-size:11px;font-weight:700;color:var(--muted);margin-left:4px}.mv.up{color:var(--accent)}.mv.dn{color:var(--sold)}
+.mv{font-size:11px;font-weight:700;color:var(--muted);margin-left:4px;white-space:nowrap}.mv.up{color:var(--accent)}.mv.dn{color:var(--sold)}
 .wcbanner{background:var(--ink);color:var(--bg);border-radius:18px;padding:16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .wcbanner div{display:flex;flex-direction:column;gap:2px;min-width:0}
 .wcbanner b{font-family:var(--display);font-weight:400;font-size:24px;line-height:1.15}
@@ -334,4 +334,6 @@ html:is([lang="zh-CN"],[lang="vi"],[lang="ja"]){--display:system-ui,-apple-syste
 html:is([lang="zh-CN"],[lang="vi"],[lang="ja"]) :is(.bubble,h1,h2,.cat,.tp,.hn,.wcwn){font-weight:700}
 html:not([lang="ko"]) .dname h3{font-size:22px;line-height:1.25;overflow-wrap:anywhere}
 html:not([lang="ko"]) .cat{font-size:18px;white-space:nowrap}
+/* 11-01: 좁은 화면(외국어)에서는 분류명과 개수를 두 줄로 — 세 탭이 화면 폭 안에 들어가게 */
+@media (max-width:400px){html:not([lang="ko"]) .cat{line-height:1.15}html:not([lang="ko"]) .cat small{display:block;margin:2px 0 0}}
 .nutri-panel .nrow{display:block}
